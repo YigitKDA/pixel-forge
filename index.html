@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pixel Forge — Fotoğrafını Piksel Sanatına Dönüştür</title>
+<meta name="description" content="Fotoğrafını yükle, piksel boyutu ve renk paletiyle oyna, piksel sanatı olarak indir." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="scanline-overlay" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="wrap">
+    <span class="eyebrow">v1.0 — TARAYICI İÇİNDE ÇALIŞIR</span>
+    <h1 class="logo">PIXEL <span>FORGE</span></h1>
+    <p class="tagline">Fotoğrafını yükle. Piksellere ayır. İndir.</p>
+  </div>
+</header>
+
+<main class="wrap layout">
+
+  <!-- LEFT: device frame -->
+  <section class="device" aria-label="Önizleme cihazı">
+    <div class="device__shell">
+      <div class="device__vents" aria-hidden="true"></div>
+
+      <div class="device__screen-bezel">
+        <div class="device__screen" id="screen">
+          <canvas id="canvas" width="512" height="512"></canvas>
+
+          <div class="dropzone" id="dropzone">
+            <div class="dropzone__content">
+              <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="6" y="6" width="28" height="28" stroke="currentColor" stroke-width="2"/>
+                <rect x="12" y="12" width="4" height="4" fill="currentColor"/>
+                <path d="M6 28L15 19L21 25L28 18L34 24" stroke="currentColor" stroke-width="2"/>
+              </svg>
+              <p>FOTOĞRAF SÜRÜKLE<br/>ya da</p>
+              <button type="button" class="btn btn--pixel" id="pickFileBtn">DOSYA SEÇ</button>
+            </div>
+          </div>
+
+          <div class="scan-flicker" id="flicker" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="device__controls-row">
+        <div class="dpad" aria-hidden="true">
+          <span class="dpad__v"></span>
+          <span class="dpad__h"></span>
+        </div>
+
+        <div class="device__buttons">
+          <button type="button" class="btn btn--round" id="resetBtn" title="Sıfırla">↺</button>
+          <button type="button" class="btn btn--round btn--accent" id="downloadBtn" title="İndir" disabled>↓</button>
+        </div>
+      </div>
+    </div>
+
+    <input type="file" id="fileInput" accept="image/*" hidden />
+    <p class="device__caption" id="fileCaption">Henüz görsel yüklenmedi</p>
+  </section>
+
+  <!-- RIGHT: controls -->
+  <aside class="panel" aria-label="Dönüşüm ayarları">
+
+    <div class="panel__group">
+      <h2 class="panel__title">01 — PIKSEL BOYUTU</h2>
+      <div class="control">
+        <label for="pixelSize">Blok boyutu</label>
+        <input type="range" id="pixelSize" min="2" max="48" value="10" step="1" />
+        <output id="pixelSizeOut" class="control__value">10 px</output>
+      </div>
+    </div>
+
+    <div class="panel__group">
+      <h2 class="panel__title">02 — RENK PALETİ</h2>
+      <div class="control">
+        <label for="palette">Palet</label>
+        <select id="palette">
+          <option value="original">Orijinal renkler</option>
+          <option value="reduced">Sınırlı renk (özel)</option>
+          <option value="grayscale">Gri tonlama</option>
+          <option value="lcd-green">LCD Yeşili (retro)</option>
+          <option value="cga">CGA (4 renk)</option>
+          <option value="sepia">Sepya</option>
+        </select>
+      </div>
+      <div class="control" id="levelsControl">
+        <label for="levels">Renk seviyesi (kanal başına)</label>
+        <input type="range" id="levels" min="2" max="16" value="6" step="1" />
+        <output id="levelsOut" class="control__value">6</output>
+      </div>
+      <div class="control control--checkbox">
+        <label for="dither">Dithering (nokta karıştırma)</label>
+        <input type="checkbox" id="dither" />
+      </div>
+    </div>
+
+    <div class="panel__group">
+      <h2 class="panel__title">03 — GÖRÜNTÜ AYARI</h2>
+      <div class="control">
+        <label for="brightness">Parlaklık</label>
+        <input type="range" id="brightness" min="-100" max="100" value="0" step="1" />
+        <output id="brightnessOut" class="control__value">0</output>
+      </div>
+      <div class="control">
+        <label for="contrast">Kontrast</label>
+        <input type="range" id="contrast" min="-100" max="100" value="0" step="1" />
+        <output id="contrastOut" class="control__value">0</output>
+      </div>
+      <div class="control">
+        <label for="saturation">Doygunluk</label>
+        <input type="range" id="saturation" min="-100" max="100" value="0" step="1" />
+        <output id="saturationOut" class="control__value">0</output>
+      </div>
+    </div>
+
+    <div class="panel__group">
+      <h2 class="panel__title">04 — IZGARA</h2>
+      <div class="control control--checkbox">
+        <label for="grid">Piksel ızgarası çizgileri</label>
+        <input type="checkbox" id="grid" />
+      </div>
+    </div>
+
+    <button type="button" class="btn btn--pixel btn--full" id="downloadBtnBig" disabled>PNG OLARAK İNDİR</button>
+
+    <p class="panel__note">Tüm işlemler tarayıcında yapılır — hiçbir görsel sunucuya gönderilmez.</p>
+  </aside>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Pixel Forge — açık kaynak. <a href="https://github.com/" target="_blank" rel="noopener">GitHub üzerinde görüntüle</a></p>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
