@@ -36,6 +36,7 @@
   let resultBlob = null;
   let debounceTimer = null;
   let inFlightController = null;
+  let requestId = 0;
 
   function setCaption(text) {
     fileCaption.textContent = text;
@@ -71,6 +72,9 @@
       return;
     }
 
+    // Bazı telefon görselleri (özellikle HEIC) tarayıcıda image/* olarak
+    // görünse bile canvas'a çözülemez. Bu kontrol, boş bir istek atılmasını
+    // önler ve kullanıcıya anlaşılır bir hata verir.
     const img = new Image();
     const url = URL.createObjectURL(file);
 
@@ -87,6 +91,11 @@
 
       off.toBlob(
         (blob) => {
+          if (!blob) {
+            setCaption("Görsel dönüştürülemedi — JPEG veya PNG deneyin");
+            URL.revokeObjectURL(url);
+            return;
+          }
           sourceBlob = blob;
           dropzone.classList.add("is-hidden");
           setCaption(file.name + " — " + w + "×" + h);
@@ -117,6 +126,8 @@
 
     if (inFlightController) inFlightController.abort();
     inFlightController = new AbortController();
+    const controller = inFlightController;
+    const thisRequestId = ++requestId;
 
     enableDownload(false);
     setCaption("İşleniyor…");
@@ -136,7 +147,7 @@
       const res = await fetch(API_URL, {
         method: "POST",
         body: form,
-        signal: inFlightController.signal,
+        signal: controller.signal,
       });
 
       if (!res.ok) {
@@ -144,17 +155,26 @@
       }
 
       resultBlob = await res.blob();
+      if (!resultBlob.type.startsWith("image/")) {
+        throw new Error("Sunucu geçerli bir görsel döndürmedi");
+      }
       const bitmap = await createImageBitmap(resultBlob);
+      // Önceki bir isteğin geç gelen sonucu yeni fotoğrafın üzerine çizilmesin.
+      if (thisRequestId !== requestId) {
+        bitmap.close();
+        return;
+      }
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
 
       playFlicker();
       enableDownload(true);
       setCaption("Hazır — indirebilirsin");
     } catch (err) {
-      if (err.name === "AbortError") return;
+      if (err.name === "AbortError" || thisRequestId !== requestId) return;
       console.error(err);
-      setCaption("İşlenemedi — OpenCV API'sine ulaşılamıyor olabilir");
+      setCaption("İşlenemedi — " + err.message);
       enableDownload(false);
     }
   }

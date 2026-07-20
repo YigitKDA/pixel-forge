@@ -7,7 +7,7 @@ Tüm piksel sanatı filtreleri OpenCV (cv2) ve NumPy ile uygulanır.
 import io
 import numpy as np
 import cv2
-from fastapi import FastAPI, UploadFile, Form
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 
 app = FastAPI()
@@ -136,7 +136,7 @@ def health():
 
 @app.post("/api/pixelate")
 async def pixelate(
-    image: UploadFile,
+    image: UploadFile = File(...),
     block_size: int = Form(10),
     palette: str = Form("original"),
     levels: int = Form(6),
@@ -147,12 +147,18 @@ async def pixelate(
     grid: str = Form("false"),
 ):
     data = await image.read()
-    img = load_image_cover_square(data, CANVAS)
+    if not data:
+        raise HTTPException(status_code=400, detail="Boş görsel dosyası")
+    try:
+        img = load_image_cover_square(data, CANVAS)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     img = adjust_brightness_contrast(img, brightness, contrast)
     img = adjust_saturation(img, saturation)
 
     block_size = max(2, min(96, block_size))
+    levels = max(2, min(256, levels))
     small_size = max(1, CANVAS // block_size)
 
     # mozaik: küçült (ortalama ile) — bloklama etkisi
